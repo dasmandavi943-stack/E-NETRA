@@ -239,7 +239,7 @@ export default function App() {
                 <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
                   <iframe
                     key={activeProject.id}
-                    src={`http://localhost:8501/?project_id=${encodeURIComponent(activeProject.id)}&embed=true`}
+                    src={`http://localhost:8501/?embed=true&project_id=${activeProject.id}`}
                     title={`Collusion Graph for ${activeProject.id}`}
                     className="w-full h-[460px] border-0"
                   />
