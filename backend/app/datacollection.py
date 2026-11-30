@@ -1,7 +1,7 @@
 import csv
 from pathlib import Path
 
-CSV_PATH = Path("frontend/e-netra.csv")  # Change to "data/e-netra.csv" if moved
+CSV_PATH = Path("data/mplads_master_dataset.csv") # CSV_PATH = Path("frontend/e-netra.csv")  # Change to "data/e-netra.csv" if moved
 
 FIELDNAMES = [
     "project_id", "mp_name", "district", "work_category",
