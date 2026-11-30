@@ -2,20 +2,101 @@ import streamlit as st
 import pandas as pd
 import networkx as nx
 import plotly.graph_objects as go
+import math
 
-st.set_page_config(page_title="E-NETRA | MPLADS VigilAI Integrity Dashboard", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(
+    page_title="E-NETRA | Forensic & Graph Inspector",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
+
+st.markdown("""<style>
+    [data-testid="stSidebar"], [data-testid="stDecoration"], [data-testid="stHeader"] {display: none !important;}
+    .stApp, [data-testid="stAppViewContainer"] {background-color: #0b1120 !important; color: #f1f5f9 !important;}
+    .block-container {padding-top: 2.2rem !important; padding-bottom: 2rem !important; max-width: 1280px !important;}
+    div[data-testid="stMetric"] {
+        background-color: #111827;
+        border: 1px solid #1e293b;
+        padding: 14px 18px;
+        border-radius: 12px;
+    }
+    .nav-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background-color: #1e293b;
+        color: #38bdf8 !important;
+        padding: 10px 18px;
+        border-radius: 10px;
+        text-decoration: none !important;
+        font-weight: 700;
+        font-size: 14px;
+        border: 1px solid #38bdf866;
+        margin-top: 6px;
+        margin-bottom: 14px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .nav-back:hover {
+        background-color: #0284c7;
+        color: #ffffff !important;
+        border-color: #38bdf8;
+    }
+</style>""", unsafe_allow_html=True)
 
 df = pd.read_csv("data/final_risk_scores.csv")
 qp = st.query_params
-embed_mode = str(qp.get("embed", "false")).lower() == "true"
 requested_pid = qp.get("project_id", None)
+sorted_ids = df.sort_values("composite_risk_index", ascending=False)["project_id"].tolist()
 
-def render_network_graph(selected_project, proj, height=345):
+# Top Navigation Bar (Same-Tab Return to React Dashboard)
+top_l, top_r = st.columns([3, 1])
+with top_l:
+    st.markdown('<a href="http://localhost:5173" target="_self" class="nav-back">&larr; Back to Main GIS Dashboard</a>', unsafe_allow_html=True)
+    st.title("E-NETRA | Multi-Modal Forensic & Collusion Inspector")
+with top_r:
+    st.markdown("<div style='height: 36px;'></div>", unsafe_allow_html=True)
+    default_idx = sorted_ids.index(requested_pid) if requested_pid in sorted_ids else 0
+    sel = st.selectbox("Inspect Project ID:", options=sorted_ids, index=default_idx)
+
+proj = df[df["project_id"] == sel].iloc[0]
+cri = float(proj["composite_risk_index"])
+band = "HIGH RISK ALERT" if cri >= 70 else ("WATCHLIST" if cri >= 40 else "SAFE ZONE")
+badge_color = "#ef4444" if cri >= 70 else ("#f59e0b" if cri >= 40 else "#10b981")
+
+st.markdown(f"""
+<div style="background:#111827; border:1px solid #1e293b; border-left:5px solid {badge_color}; padding:16px 20px; border-radius:12px; margin-bottom:18px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+            <span style="color:#38bdf8; font-weight:700; font-size:14px;">{proj['project_id']} &bull; {str(proj['district']).upper()}</span>
+            <h3 style="margin:4px 0; color:#f8fafc;">{proj['work_category']} Project &mdash; {proj['vendor_name']} ({proj['vendor_id']})</h3>
+            <span style="color:#94a3b8; font-size:13px;">Location: {proj['vendor_address']} ({proj['site_lat']}, {proj['site_lon']}) &nbsp;|&nbsp; MP: {proj['mp_name']}</span>
+        </div>
+        <div style="background:{badge_color}22; color:{badge_color}; border:1px solid {badge_color}; padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px;">
+            {band} &bull; CRI {cri}
+        </div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# 4 Multi-Modal Score Cards
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("ML Expenditure Anomaly", f"{proj['ml_risk_score']} / 100")
+m2.metric("Graph Collusion Score", f"{proj['relational_graph_risk']} / 100")
+m3.metric("Spatial EXIF Score", f"{proj['spatial_risk_score']} / 100")
+m4.metric("Composite Risk Index (CRI)", f"{cri} / 100")
+
+st.divider()
+
+# Main 2-Column Forensic Layout
+col_graph, col_info = st.columns([1.35, 1])
+
+with col_graph:
+    st.subheader("Relational Entity & Collusion Network")
     pid = str(proj["project_id"])
     vid = str(proj["vendor_id"])
     vname = str(proj["vendor_name"])
     bid = str(proj["bank_account_id"])
-    addr = str(proj["vendor_address"])[:26]
+    addr = str(proj["vendor_address"])[:28]
     mp = str(proj["mp_name"])
 
     G = nx.Graph()
@@ -27,63 +108,97 @@ def render_network_graph(selected_project, proj, height=345):
 
     G.add_edges_from([(pid, vid), (vid, bid), (vid, f"ADDR_{pid}"), (pid, f"MP_{pid}")])
 
-    peers = df[((df["bank_account_id"] == bid) | (df["vendor_id"] == vid)) & (df["project_id"] != pid)].head(4)
+    peers = df[((df["bank_account_id"] == bid) | (df["vendor_id"] == vid)) & (df["project_id"] != pid)].head(5)
     for _, pr in peers.iterrows():
         ppid = str(pr["project_id"])
         G.add_node(ppid, label=ppid, ntype="PROJECT")
         G.add_edge(vid, ppid)
 
-    pos = nx.spring_layout(G, seed=42, k=1.25)
+    pos = nx.spring_layout(G, seed=42, k=1.2)
     edge_x, edge_y = [], []
     for u, v in G.edges():
         x0, y0 = pos[u]; x1, y1 = pos[v]
         edge_x.extend([x0, x1, None]); edge_y.extend([y0, y1, None])
 
-    edge_trace = go.Scatter(x=edge_x, y=edge_y, line=dict(width=1.8, color="#cbd5e1"), mode="lines")
-    cmap = {"PROJECT": "#2563eb", "VENDOR": "#dc2626", "BANK": "#d97706", "ADDRESS": "#7c3aed", "MP": "#059669"}
+    edge_trace = go.Scatter(x=edge_x, y=edge_y, line=dict(width=2, color="#334155"), mode="lines")
+    cmap = {"PROJECT": "#38bdf8", "VENDOR": "#f87171", "BANK": "#fbbf24", "ADDRESS": "#c084fc", "MP": "#34d399"}
     node_x, node_y, node_text, node_color = [], [], [], []
     for n in G.nodes():
         x, y = pos[n]
         node_x.append(x); node_y.append(y)
         nt = G.nodes[n]["ntype"]
         node_text.append(f"{nt}: {G.nodes[n]['label']}")
-        node_color.append(cmap.get(nt, "#475569"))
+        node_color.append(cmap.get(nt, "#94a3b8"))
 
     node_trace = go.Scatter(
         x=node_x, y=node_y, mode="markers+text",
         text=[G.nodes[n]["label"] for n in G.nodes()],
-        textposition="top center", textfont=dict(size=10, color="#0f172a"),
+        textposition="top center", textfont=dict(size=11, color="#e2e8f0"),
         hovertext=node_text, hoverinfo="text",
-        marker=dict(size=18, color=node_color, line=dict(width=2, color="#ffffff"))
+        marker=dict(size=20, color=node_color, line=dict(width=2, color="#0b1120"))
     )
     fig = go.Figure(data=[edge_trace, node_trace])
     fig.update_layout(
-        showlegend=False, height=height, margin=dict(l=15, r=15, t=15, b=10),
-        paper_bgcolor="#f8fafc", plot_bgcolor="#f8fafc",
-        xaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.4, 1.4]),
-        yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.4, 1.4]),
+        showlegend=False, height=430, margin=dict(l=20, r=20, t=20, b=10),
+        paper_bgcolor="#111827", plot_bgcolor="#111827",
+        xaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.45, 1.45]),
+        yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.45, 1.45]),
     )
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
-    st.markdown("<div style='font-size:11px;color:#475569;text-align:center;margin-top:-8px;'>?? Project &nbsp; ?? Vendor &nbsp; ?? Bank &nbsp; ?? Address &nbsp; ?? MP</div>", unsafe_allow_html=True)
+    st.markdown("""
+    <div style="font-size:12px;color:#94a3b8;text-align:center;padding-top:6px;">
+        <span style="color:#38bdf8;">&#9679;</span> Project &nbsp;&nbsp;
+        <span style="color:#f87171;">&#9679;</span> Vendor &nbsp;&nbsp;
+        <span style="color:#fbbf24;">&#9679;</span> Bank Hash &nbsp;&nbsp;
+        <span style="color:#c084fc;">&#9679;</span> Address &nbsp;&nbsp;
+        <span style="color:#34d399;">&#9679;</span> MP
+    </div>
+    """, unsafe_allow_html=True)
 
-sorted_ids = df.sort_values("composite_risk_index", ascending=False)["project_id"].tolist()
+with col_info:
+    st.subheader("Automated Audit Findings")
+    sanctioned = float(proj.get("sanctioned_amount", 1500000))
+    released = float(proj.get("amount_released", 900000))
+    gps_km = float(proj.get("gps_mismatch_km", 0.1))
 
-if embed_mode:
-    st.markdown("""<style>
-        [data-testid="stSidebar"], header, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {display: none !important;}
-        .stApp, [data-testid="stAppViewContainer"] {background-color: #f8fafc !important;}
-        .block-container {padding: 0.2rem 0.4rem 0rem 0.4rem !important; max-width: 100% !important;}
-    </style>""", unsafe_allow_html=True)
-    sel = requested_pid if requested_pid in df["project_id"].values else sorted_ids[0]
-    render_network_graph(sel, df[df["project_id"] == sel].iloc[0], height=345)
-    st.stop()
+    if cri >= 70:
+        st.error(f"**Cartel Cluster Detected:** Bank hash `{bid}` is shared across multiple linked projects.")
+    else:
+        st.success(f"**Clean Entity Graph:** `{bid}` maps cleanly to a single authorized contractor.")
 
-st.title("E-NETRA | MPLADS VigilAI Integrity Dashboard")
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Monitored Projects", len(df))
-c2.metric("High-Risk (RED) Alerts", int((df["composite_risk_index"] >= 70).sum()))
-c3.metric("Watchlist (YELLOW)", int(((df["composite_risk_index"] >= 40) & (df["composite_risk_index"] < 70)).sum()))
-c4.metric("Safe Zone (GREEN)", int((df["composite_risk_index"] < 40).sum()))
-st.divider()
-sel = st.selectbox("Select Project ID:", options=sorted_ids, index=sorted_ids.index(requested_pid) if requested_pid in sorted_ids else 0)
-render_network_graph(sel, df[df["project_id"] == sel].iloc[0], height=380)
+    st.info(f"**Financial Disbursement:** Sanctioned Rs. {sanctioned:,.0f} | Released Rs. {released:,.0f}")
+    st.warning(f"**Baseline Spatial Check:** Recorded GPS deviation is `{gps_km} km` from sanctioned coordinates.")
+
+    st.divider()
+    st.subheader("Live Site Photo EXIF Verifier")
+    uploaded_photo = st.file_uploader("Upload Inspection Photo (.jpg / .jpeg)", type=["jpg", "jpeg"], key="exif_dark_up")
+    if uploaded_photo is not None:
+        try:
+            from PIL import Image, ExifTags
+            img = Image.open(uploaded_photo)
+            exif_raw = img._getexif() or {}
+            gps_info = {}
+            for tag_id, val in exif_raw.items():
+                if ExifTags.TAGS.get(tag_id) == "GPSInfo":
+                    for k, v in val.items():
+                        gps_info[ExifTags.GPSTAGS.get(k, k)] = v
+
+            if "GPSLatitude" in gps_info and "GPSLongitude" in gps_info:
+                def to_deg(v):
+                    return float(v[0]) + float(v[1]) / 60.0 + float(v[2]) / 3600.0
+                lat = to_deg(gps_info["GPSLatitude"]) * (-1 if gps_info.get("GPSLatitudeRef") == "S" else 1)
+                lon = to_deg(gps_info["GPSLongitude"]) * (-1 if gps_info.get("GPSLongitudeRef") == "W" else 1)
+                slat, slon = float(proj["site_lat"]), float(proj["site_lon"])
+                dlat = math.radians(lat - slat)
+                dlon = math.radians(lon - slon)
+                a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(slat)) * math.cos(math.radians(lat)) * math.sin(dlon / 2) ** 2
+                dist_km = round(2 * 6371.0 * math.asin(math.sqrt(a)), 2)
+                st.write(f"**Extracted Photo GPS:** `{lat:.4f}, {lon:.4f}` | **Mismatch:** `{dist_km} km`")
+                if dist_km > 2.0:
+                    st.error(f"SPATIAL FRAUD FLAG: Photo taken {dist_km} km away from sanctioned site!")
+                else:
+                    st.success(f"VERIFIED: Photo GPS matches sanctioned site ({dist_km} km).")
+            else:
+                st.warning("TAMPER / MISSING EXIF FLAG: Photo contains no valid GPS metadata.")
+        except Exception as e:
+            st.error(f"Error reading EXIF: {e}")

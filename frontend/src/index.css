@@ -1,1 +1,10 @@
 @import "tailwindcss";
+body { background-color: #0b1120; color: #f1f5f9; }
+
+
+.leaflet-container {
+  background: #0b1120 !important;
+}
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
