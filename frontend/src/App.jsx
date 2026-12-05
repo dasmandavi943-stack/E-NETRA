@@ -9,6 +9,7 @@ import {
 } from "./services/api";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
+import SplashIntro from "./components/SplashIntro";
 import ProjectDetailDrawer from "./components/ProjectDetailDrawer";
 import ForensicGraphModal from "./components/ForensicGraphModal";
 import DashboardView from "./pages/DashboardView";
@@ -28,6 +29,7 @@ export default function App() {
   const [forensicProject, setForensicProject] = useState(null);
   const [serviceUrls, setServiceUrls] = useState(() => loadServiceUrls());
   const [mlHealth, setMlHealth] = useState("offline");
+  const [showSplash, setShowSplash] = useState(true);
   const [darkMode, setDarkMode] = useState(() => {
     try {
       return localStorage.getItem("enetra_dark_mode_v1") === "true";
@@ -90,8 +92,13 @@ export default function App() {
     saveServiceUrls(nextUrls);
   };
 
+  const handleSplashDone = useCallback(() => {
+    setShowSplash(false);
+  }, []);
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 flex transition-colors duration-200">
+      {showSplash && <SplashIntro onDone={handleSplashDone} />}
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}

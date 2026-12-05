@@ -182,6 +182,39 @@ html.dark ::-webkit-scrollbar-thumb {
   background: #94a3b8;
 }
 
+@keyframes enetra-pop-in {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) translateX(-70px) rotateY(16deg) rotateX(8deg) scale(0.92);
+  }
+  55% {
+    opacity: 1;
+    transform: perspective(900px) translateX(6px) rotateY(-4deg) rotateX(0deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) translateX(0) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes enetra-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.animate-enetra-pop {
+  transform-style: preserve-3d;
+  animation: enetra-pop-in 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-enetra-sheen {
+  animation: enetra-sheen 2.1s ease-in-out 0.35s forwards;
+}
+
 @media print {
   aside,
   header,
