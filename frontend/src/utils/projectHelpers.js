@@ -78,6 +78,7 @@ export function enrichProject(project) {
 
   return {
     ...project,
+    parent_id: project.declared_parent_id || project.parent_id || null,
     category,
     sanctionedAmount,
     releasedAmount,
@@ -113,6 +114,58 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return Number((2 * R * Math.asin(Math.sqrt(a))).toFixed(3));
+}
+
+export function findNearestProjectOverlap(project, allProjects = []) {
+  if (!project || allProjects.length < 2) return null;
+  let nearest = null;
+  let minKm = Infinity;
+
+  allProjects.forEach((other) => {
+    if (other.id === project.id) return;
+    const km = haversineKm(
+      Number(project.lat),
+      Number(project.lon),
+      Number(other.lat),
+      Number(other.lon)
+    );
+    if (km < minKm) {
+      minKm = km;
+      nearest = other;
+    }
+  });
+
+  if (!nearest) return null;
+  return {
+    project: nearest,
+    distanceKm: minKm,
+    isDuplicateSite: minKm <= 0.1,
+    isNearbyOverlap: minKm <= 5.0,
+  };
+}
+
+export function getMpVendorConcentration(project, allProjects = []) {
+  if (!project) return { mpTotal: 0, vendorCount: 0, pct: 0, isConcentrated: false };
+  const mpWorks = allProjects.filter((p) => p.linked_mp === project.linked_mp);
+  const vendorWorks = mpWorks.filter((p) => p.vendor_id === project.vendor_id);
+  const mpTotal = mpWorks.length;
+  const vendorCount = vendorWorks.length;
+  const pct = mpTotal > 0 ? Math.round((vendorCount / mpTotal) * 100) : 0;
+  return {
+    mpTotal,
+    vendorCount,
+    pct,
+    isConcentrated: vendorCount >= 2 && pct >= 30,
+  };
+}
+
+export function getSatelliteUrls(lat, lon) {
+  const la = Number(lat);
+  const lo = Number(lon);
+  return {
+    googleEarth: `https://earth.google.com/web/@${la},${lo},500a,800d,35y,0h,0t,0r`,
+    googleMapsSat: `https://www.google.com/maps/@${la},${lo},18z/data=!3m1!1e3`,
+  };
 }
 
 function dmsTupleToDecimal(dms) {
@@ -152,6 +205,8 @@ export function exportProjectsCsv(projects, filename = "enetra-audit-report.csv"
     "Vendor ID",
     "Vendor Name",
     "Bank Hash",
+    "Parent ID",
+    "Owner Group Status",
     "Linked MP",
     "Sanctioned INR",
     "Released INR",
@@ -172,6 +227,8 @@ export function exportProjectsCsv(projects, filename = "enetra-audit-report.csv"
     p.vendor_id,
     p.vendor_name,
     p.bank_hash,
+    p.declared_parent_id || "",
+    p.owner_group_status || "",
     p.linked_mp,
     p.sanctionedAmount,
     p.releasedAmount,

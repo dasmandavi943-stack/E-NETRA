@@ -69,7 +69,7 @@ st.markdown(f"""
         <div>
             <span style="color:#38bdf8; font-weight:700; font-size:14px;">{proj['project_id']} &bull; {str(proj['district']).upper()}</span>
             <h3 style="margin:4px 0; color:#f8fafc;">{proj['work_category']} Project &mdash; {proj['vendor_name']} ({proj['vendor_id']})</h3>
-            <span style="color:#94a3b8; font-size:13px;">Location: {proj['vendor_address']} ({proj['site_lat']}, {proj['site_lon']}) &nbsp;|&nbsp; MP: {proj['mp_name']}</span>
+            <span style="color:#94a3b8; font-size:13px;">Location: {proj['vendor_address']} ({proj['site_lat']}, {proj['site_lon']}) &nbsp;|&nbsp; MP: {proj['mp_name']}{f" &nbsp;|&nbsp; Parent ID: {proj['declared_parent_id']}" if pd.notna(proj.get('declared_parent_id')) and str(proj.get('declared_parent_id')).strip() else ""}</span>
         </div>
         <div style="background:{badge_color}22; color:{badge_color}; border:1px solid {badge_color}; padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px;">
             {band} &bull; CRI {cri}
@@ -107,21 +107,49 @@ with col_graph:
     G.add_node(f"MP_{pid}", label=mp, ntype="MP")
 
     G.add_edges_from([(pid, vid), (vid, bid), (vid, f"ADDR_{pid}"), (pid, f"MP_{pid}")])
+    p_owner = str(proj.get("declared_parent_id", "") or "").strip()
+    if p_owner and p_owner.lower() == "nan":
+        p_owner = ""
+    if p_owner:
+        G.add_node(f"PARENT_{p_owner}", label=f"Parent: {p_owner}", ntype="PARENT")
+        G.add_edge(vid, f"PARENT_{p_owner}", etype="parent")
+        G.add_edge(f"PARENT_{p_owner}", bid, etype="parent")
 
-    peers = df[((df["bank_account_id"] == bid) | (df["vendor_id"] == vid)) & (df["project_id"] != pid)].head(5)
+    peer_mask = (df["bank_account_id"] == bid) | (df["vendor_id"] == vid)
+    if p_owner and "declared_parent_id" in df.columns:
+        peer_mask = peer_mask | (df["declared_parent_id"].fillna("").astype(str).str.strip() == p_owner)
+    peers = df[peer_mask & (df["project_id"] != pid)].head(5)
+
     for _, pr in peers.iterrows():
         ppid = str(pr["project_id"])
+        pvid = str(pr["vendor_id"])
+        pvname = str(pr["vendor_name"])
         G.add_node(ppid, label=ppid, ntype="PROJECT")
-        G.add_edge(vid, ppid)
+        if pvid not in G:
+            G.add_node(pvid, label=f"{pvname} ({pvid})", ntype="VENDOR")
+        G.add_edge(ppid, pvid)
+        if str(pr["bank_account_id"]) == bid:
+            G.add_edge(pvid, bid)
+        pr_parent = str(pr.get("declared_parent_id", "") or "").strip()
+        if pr_parent and pr_parent.lower() != "nan":
+            p_node = f"PARENT_{pr_parent}"
+            if p_node not in G:
+                G.add_node(p_node, label=f"Parent: {pr_parent}", ntype="PARENT")
+            G.add_edge(pvid, p_node, etype="parent")
 
     pos = nx.spring_layout(G, seed=42, k=1.2)
     edge_x, edge_y = [], []
-    for u, v in G.edges():
+    parent_edge_x, parent_edge_y = [], []
+    for u, v, edata in G.edges(data=True):
         x0, y0 = pos[u]; x1, y1 = pos[v]
-        edge_x.extend([x0, x1, None]); edge_y.extend([y0, y1, None])
+        if edata.get("etype") == "parent":
+            parent_edge_x.extend([x0, x1, None]); parent_edge_y.extend([y0, y1, None])
+        else:
+            edge_x.extend([x0, x1, None]); edge_y.extend([y0, y1, None])
 
     edge_trace = go.Scatter(x=edge_x, y=edge_y, line=dict(width=2, color="#334155"), mode="lines")
-    cmap = {"PROJECT": "#38bdf8", "VENDOR": "#f87171", "BANK": "#fbbf24", "ADDRESS": "#c084fc", "MP": "#34d399"}
+    parent_edge_trace = go.Scatter(x=parent_edge_x, y=parent_edge_y, line=dict(width=2.5, color="#10b981"), mode="lines")
+    cmap = {"PROJECT": "#38bdf8", "VENDOR": "#f87171", "BANK": "#fbbf24", "ADDRESS": "#c084fc", "MP": "#60a5fa", "PARENT": "#10b981"}
     node_x, node_y, node_text, node_color = [], [], [], []
     for n in G.nodes():
         x, y = pos[n]
@@ -137,7 +165,7 @@ with col_graph:
         hovertext=node_text, hoverinfo="text",
         marker=dict(size=20, color=node_color, line=dict(width=2, color="#0b1120"))
     )
-    fig = go.Figure(data=[edge_trace, node_trace])
+    fig = go.Figure(data=[edge_trace, parent_edge_trace, node_trace])
     fig.update_layout(
         showlegend=False, height=430, margin=dict(l=20, r=20, t=20, b=10),
         paper_bgcolor="#111827", plot_bgcolor="#111827",
@@ -149,9 +177,10 @@ with col_graph:
     <div style="font-size:12px;color:#94a3b8;text-align:center;padding-top:6px;">
         <span style="color:#38bdf8;">&#9679;</span> Project &nbsp;&nbsp;
         <span style="color:#f87171;">&#9679;</span> Vendor &nbsp;&nbsp;
+        <span style="color:#10b981;">&#9679;</span> Parent Owner &nbsp;&nbsp;
         <span style="color:#fbbf24;">&#9679;</span> Bank Hash &nbsp;&nbsp;
         <span style="color:#c084fc;">&#9679;</span> Address &nbsp;&nbsp;
-        <span style="color:#34d399;">&#9679;</span> MP
+        <span style="color:#60a5fa;">&#9679;</span> MP
     </div>
     """, unsafe_allow_html=True)
 
@@ -161,8 +190,15 @@ with col_info:
     released = float(proj.get("amount_released", 900000))
     gps_km = float(proj.get("gps_mismatch_km", 0.1))
 
-    if cri >= 70:
-        st.error(f"**Cartel Cluster Detected:** Bank hash `{bid}` is shared across multiple linked projects.")
+    is_verified_group = int(float(proj.get("is_verified_parent_group", 0) or 0)) == 1
+    parent_id = str(proj.get("declared_parent_id", "") or "").strip()
+
+    if is_verified_group and parent_id:
+        st.success(
+            f"**Verified Multi-Business Group ({parent_id}):** Multiple managers legitimately route funds to owner bank `{bid}` across separate projects — Not Fraud."
+        )
+    elif cri >= 70:
+        st.error(f"**Cartel Cluster Detected:** Bank hash `{bid}` is shared across multiple undeclared vendors/projects.")
     else:
         st.success(f"**Clean Entity Graph:** `{bid}` maps cleanly to a single authorized contractor.")
 

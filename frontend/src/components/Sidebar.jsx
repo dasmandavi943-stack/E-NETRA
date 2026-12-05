@@ -3,7 +3,7 @@ import {
   FolderKanban,
   Wallet,
   ShieldAlert,
-  ImageCheck,
+  ScanEye,
   FileBarChart2,
   Settings,
   Eye,
@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { id: "monitoring", label: "Project Monitoring", icon: FolderKanban },
   { id: "funds", label: "Fund Utilization", icon: Wallet },
   { id: "fraud", label: "Fraud Detection", icon: ShieldAlert },
-  { id: "verification", label: "Image Verification", icon: ImageCheck },
+  { id: "verification", label: "Image Verification", icon: ScanEye },
   { id: "reports", label: "Reports", icon: FileBarChart2 },
   { id: "settings", label: "Settings", icon: Settings },
 ];

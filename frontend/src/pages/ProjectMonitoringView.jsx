@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, ExternalLink, Eye, SlidersHorizontal, ArrowUpDown } from "lucide-react";
+import { Search, Network, Eye, SlidersHorizontal, ArrowUpDown } from "lucide-react";
 import { formatINR, getRiskBadgeStyles } from "../utils/projectHelpers";
 
 export default function ProjectMonitoringView({
@@ -7,7 +7,7 @@ export default function ProjectMonitoringView({
   selectedConstituency,
   onSelectConstituency,
   onSelectProject,
-  streamlitUrl,
+  onOpenForensicGraph,
 }) {
   const [searchText, setSearchText] = useState("");
   const [riskFilter, setRiskFilter] = useState("ALL");
@@ -39,7 +39,8 @@ export default function ProjectMonitoringView({
           p.vendor_name.toLowerCase().includes(q) ||
           p.constituency.toLowerCase().includes(q) ||
           p.linked_mp.toLowerCase().includes(q) ||
-          p.bank_hash.toLowerCase().includes(q);
+          p.bank_hash.toLowerCase().includes(q) ||
+          (p.declared_parent_id || "").toLowerCase().includes(q);
         return matchesConst && matchesRisk && matchesCat && matchesQuery;
       })
       .sort((a, b) => {
@@ -61,7 +62,7 @@ export default function ProjectMonitoringView({
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Search Project ID, work, vendor, MP, or bank hash..."
+              placeholder="Search Project ID, work, vendor, parent ID, MP, or bank hash..."
               className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
             />
           </div>
@@ -179,6 +180,11 @@ export default function ProjectMonitoringView({
                       <span className="text-[11px] font-mono text-slate-400">
                         {p.vendor_id}
                       </span>
+                      {p.declared_parent_id && (
+                        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                          Parent: {p.declared_parent_id}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 tabular-nums">
                       <span className="text-xs font-semibold text-[#0f2942] block">
@@ -217,15 +223,14 @@ export default function ProjectMonitoringView({
                         >
                           <Eye className="w-3.5 h-3.5" /> Inspect
                         </button>
-                        <a
-                          href={`${streamlitUrl}/?project_id=${encodeURIComponent(p.id)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="Open in Streamlit Forensic Engine"
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-[#0f2942] hover:bg-slate-100"
+                        <button
+                          type="button"
+                          onClick={() => onOpenForensicGraph(p)}
+                          title="Open Full Forensic Graph"
+                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-teal-700 hover:bg-teal-50"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
+                          <Network className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>

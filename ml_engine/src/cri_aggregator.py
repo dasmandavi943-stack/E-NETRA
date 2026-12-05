@@ -30,8 +30,14 @@ def build_audit_summary(row: pd.Series) -> str:
         notes.append(f"Rapid payout ({int(row['duration_days'])}d)")
     if row.get("near_threshold_flag", 0) == 1:
         notes.append("Split tender (<₹5L)")
-    if row.get("vendors_per_bank", 1) > 1:
-        notes.append(f"Shared bank ({int(row['vendors_per_bank'])} vendors)")
+    if row.get("is_verified_parent_group", 0) == 1:
+        raw_cnt = int(row.get("raw_vendors_per_bank", 1))
+        parent_id = row.get("declared_parent_id", "Parent")
+        notes.append(
+            f"Verified owner group ({parent_id}: {raw_cnt} managers on separate projects) — Shared bank allowed"
+        )
+    elif row.get("vendors_per_bank", 1) > 1:
+        notes.append(f"Undeclared shared bank ({int(row['vendors_per_bank'])} vendors)")
 
     graph_flags = row.get("graph_flags", "")
     if isinstance(graph_flags, list) and graph_flags:
@@ -68,6 +74,12 @@ def build_composite_risk() -> None:
     merged = ml_df.merge(graph_df.drop(columns=["project_id"]), on="_join_id", how="left").drop(columns=["_join_id"])
 
     merged["relational_graph_risk"] = merged["relational_graph_risk"].fillna(0.0)
+    if "is_verified_parent_group" in merged.columns:
+        verified_mask = (merged["is_verified_parent_group"] == 1) & (
+            merged.get("same_tender_bank_conflict", 0) == 0
+        )
+        merged.loc[verified_mask, "relational_graph_risk"] = 0.0
+        merged.loc[verified_mask, "graph_risk_level"] = "LOW"
     merged["spatial_risk_score"] = np.round(compute_spatial_risk(merged["gps_mismatch_km"]), 2)
 
     merged["composite_risk_index"] = np.round(

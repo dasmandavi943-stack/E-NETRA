@@ -19,8 +19,8 @@ export default function DashboardView({
   onSelectConstituency,
   activeProject,
   onSelectProject,
+  onOpenForensicGraph,
   onNavigateTab,
-  streamlitUrl,
 }) {
   const stats = useMemo(() => {
     const highRisk = projects.filter((p) => p.riskLevel === "High").length;
@@ -121,7 +121,7 @@ export default function DashboardView({
             projects={projects}
             activeProject={activeProject}
             onSelectProject={onSelectProject}
-            streamlitUrl={streamlitUrl}
+            onOpenForensicGraph={onOpenForensicGraph}
           />
         </div>
 

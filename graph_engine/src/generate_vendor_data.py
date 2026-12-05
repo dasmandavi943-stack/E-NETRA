@@ -1,9 +1,22 @@
 import os
 import random
 import pandas as pd
-from faker import Faker
 
-fake = Faker("en_IN")
+try:
+    from faker import Faker
+    fake = Faker("en_IN")
+except ImportError:
+    import hashlib
+    class _FallbackFaker:
+        def company(self):
+            return f"{random.choice(['Shree', 'Narmada', 'Malwa', 'Vindhya', 'Apex'])} {random.choice(['Infra', 'Builders', 'Constructions', 'Enterprises'])}"
+        def bothify(self, text="?????####?#Z#"):
+            return "ABCDE1234F1Z5"
+        def address(self):
+            return f"Plot {random.randint(1, 99)}, MP Nagar, Bhopal, MP"
+        def sha256(self):
+            return hashlib.sha256(str(random.random()).encode()).hexdigest()
+    fake = _FallbackFaker()
 random.seed(42)
 
 def generate_data():
@@ -33,6 +46,7 @@ def generate_data():
                 "gstin": f"23{fake.bothify(text='?????####?#Z#').upper()}",
                 "registered_address": fake.address().replace("\n", ", "),
                 "bank_account_hash": fake.sha256()[:16],
+                "declared_parent_id": f"IND_{vendor_id}",
                 "bid_amount": sanctioned_amt - random.randint(5000, 40000) if v == 1 else sanctioned_amt + random.randint(10000, 80000),
                 "is_winner": True if v == 1 else False
             })
@@ -61,6 +75,7 @@ def generate_data():
                 "gstin": gst,
                 "registered_address": cartel_address,
                 "bank_account_hash": cartel_bank,
+                "declared_parent_id": None,
                 "bid_amount": 1790000 if v_idx == winner_idx else 1850000 + (v_idx * 20000),
                 "is_winner": True if v_idx == winner_idx else False
             })
@@ -80,7 +95,36 @@ def generate_data():
             "gstin": "23AABCA4455D1Z1",
             "registered_address": "Shop 12, Main Market, Raisen, MP",
             "bank_account_hash": "SPLIT_ACC_554433",
+            "declared_parent_id": "IND_VND_SPLIT_99",
             "bid_amount": 948000,
+            "is_winner": True
+        })
+
+    # 4. Inject Genuine Case: 1 Businessman with 4 Managers taking 4 DIFFERENT projects (Same Bank Account)
+    owner_bank = "OWNER_BANK_BIZ_7788"
+    owner_address = "Tower B, Business Hub, MP Nagar, Bhopal, MP"
+    owner_parent_id = "OWNER_BIZ_GROUP_01"
+    biz_managers = [
+        ("VND_BIZ_MGR_01", "Verma Civil Works (Mgr: R. Sharma)", "23AABCV1111A1Z1", "CC Road Construction"),
+        ("VND_BIZ_MGR_02", "Verma Hall Builders (Mgr: A. Patel)", "23AABCV2222B1Z2", "Community Hall"),
+        ("VND_BIZ_MGR_03", "Verma Solar Tech (Mgr: S. Khan)", "23AABCV3333C1Z3", "Solar Street Lights"),
+        ("VND_BIZ_MGR_04", "Verma Water Systems (Mgr: N. Verma)", "23AABCV4444D1Z4", "Drinking Water Borewell"),
+    ]
+    for idx, (v_id, v_name, gst, cat) in enumerate(biz_managers, start=1):
+        p_num = 68 + idx
+        records.append({
+            "project_id": f"MPLAD_2026_{p_num:03d}",
+            "tender_id": f"TND_BIZ_0{idx}",
+            "district": districts[idx % len(districts)],
+            "work_category": cat,
+            "sanctioned_amount": 1400000 + (idx * 100000),
+            "contractor_id": v_id,
+            "contractor_name": v_name,
+            "gstin": gst,
+            "registered_address": owner_address,
+            "bank_account_hash": owner_bank,
+            "declared_parent_id": owner_parent_id,
+            "bid_amount": 1390000 + (idx * 100000),
             "is_winner": True
         })
 

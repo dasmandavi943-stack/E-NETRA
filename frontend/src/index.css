@@ -1,23 +1,158 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   body {
     background-color: #f8fafc;
     color: #0f172a;
     font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark body {
+    background-color: #0b1120;
+    color: #e2e8f0;
   }
 }
 
-/* Crisp light map styling for Leaflet */
+/* Global Dark Mode surface & typography harmonization */
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/90 {
+  background-color: #0f172a !important;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-100,
+html.dark .border-slate-300 {
+  border-color: #1e293b !important;
+}
+
+html.dark .divide-slate-100 > :not(:last-child) {
+  border-color: #1e293b !important;
+}
+
+html.dark .text-\[\#0f2942\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html.dark .fill-\[\#0f2942\] {
+  fill: #e2e8f0 !important;
+}
+
+html.dark .bg-\[\#0f2942\] .text-white,
+html.dark .bg-\[\#0f2942\] {
+  color: #ffffff !important;
+}
+
+html.dark .bg-teal-600,
+html.dark .bg-teal-600 .text-white {
+  color: #ffffff !important;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .bg-red-50,
+html.dark .bg-red-50\/70 {
+  background-color: rgba(127, 29, 29, 0.3) !important;
+  color: #fecaca !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/70 {
+  background-color: rgba(120, 53, 15, 0.3) !important;
+  color: #fde68a !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/70,
+html.dark .bg-teal-50,
+html.dark .bg-teal-50\/70,
+html.dark .bg-teal-50\/60 {
+  background-color: rgba(6, 78, 59, 0.32) !important;
+  color: #a7f3d0 !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+html.dark .bg-sky-50 {
+  background-color: rgba(12, 74, 110, 0.32) !important;
+  color: #bae6fd !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+}
+
+html.dark .text-red-700,
+html.dark .text-red-900 {
+  color: #fca5a5 !important;
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d !important;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900,
+html.dark .text-teal-700 {
+  color: #5eead4 !important;
+}
+
+html.dark .text-sky-900 {
+  color: #bae6fd !important;
+}
+
+/* Crisp light / dark map styling for Leaflet */
 .leaflet-container {
   background: #f1f5f9 !important;
   font-family: inherit;
+}
+
+html.dark .leaflet-container {
+  background: #0f172a !important;
 }
 
 .leaflet-popup-content-wrapper {
   border-radius: 12px;
   box-shadow: 0 10px 25px -5px rgba(15, 41, 66, 0.15);
   border: 1px solid #e2e8f0;
+}
+
+html.dark .leaflet-popup-content-wrapper,
+html.dark .leaflet-popup-tip {
+  background: #111827 !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
 }
 
 /* Custom subtle scrollbars */
@@ -30,9 +165,17 @@
   background: #f1f5f9;
 }
 
+html.dark ::-webkit-scrollbar-track {
+  background: #0b1120;
+}
+
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
 }
 
 ::-webkit-scrollbar-thumb:hover {

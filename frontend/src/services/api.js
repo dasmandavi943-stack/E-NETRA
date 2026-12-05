@@ -94,3 +94,16 @@ export async function fetchProjectGraph(baseUrl, projectId) {
   }
   return res.json();
 }
+
+export async function evaluateVendorGroup(baseUrl, records) {
+  const res = await fetch(`${normalizeUrl(baseUrl)}/evaluate/vendor-group`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ records }),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(errText || `HTTP ${res.status}`);
+  }
+  return res.json();
+}

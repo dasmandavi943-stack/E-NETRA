@@ -10,6 +10,7 @@ import {
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import ProjectDetailDrawer from "./components/ProjectDetailDrawer";
+import ForensicGraphModal from "./components/ForensicGraphModal";
 import DashboardView from "./pages/DashboardView";
 import ProjectMonitoringView from "./pages/ProjectMonitoringView";
 import FundUtilizationView from "./pages/FundUtilizationView";
@@ -24,8 +25,25 @@ export default function App() {
   const [selectedConstituency, setSelectedConstituency] = useState("ALL");
   const [activeProject, setActiveProject] = useState(null);
   const [drawerProject, setDrawerProject] = useState(null);
+  const [forensicProject, setForensicProject] = useState(null);
   const [serviceUrls, setServiceUrls] = useState(() => loadServiceUrls());
   const [mlHealth, setMlHealth] = useState("offline");
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem("enetra_dark_mode_v1") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", darkMode);
+    try {
+      localStorage.setItem("enetra_dark_mode_v1", String(darkMode));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [darkMode]);
 
   const projects = useMemo(
     () => mockProjects.map(enrichProject),
@@ -60,13 +78,20 @@ export default function App() {
     setDrawerProject(project);
   };
 
+  const handleOpenForensicGraph = (project) => {
+    const target = project || activeProject || projects[0];
+    setActiveProject(target);
+    setDrawerProject(null);
+    setForensicProject(target);
+  };
+
   const handleSaveServiceUrls = (nextUrls) => {
     setServiceUrls(nextUrls);
     saveServiceUrls(nextUrls);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 flex transition-colors duration-200">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -80,8 +105,10 @@ export default function App() {
           activeTab={activeTab}
           onOpenMenu={() => setSidebarOpen(true)}
           mlHealth={mlHealth}
-          streamlitUrl={serviceUrls.streamlitUrl}
+          onOpenForensicGraph={() => handleOpenForensicGraph(activeProject || projects[0])}
           projectCount={projects.length}
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode((prev) => !prev)}
         />
 
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
@@ -93,6 +120,7 @@ export default function App() {
               onSelectConstituency={setSelectedConstituency}
               activeProject={activeProject || constituencyProjects[0]}
               onSelectProject={handleSelectProject}
+              onOpenForensicGraph={handleOpenForensicGraph}
               onNavigateTab={setActiveTab}
               streamlitUrl={serviceUrls.streamlitUrl}
             />
@@ -104,6 +132,7 @@ export default function App() {
               selectedConstituency={selectedConstituency}
               onSelectConstituency={setSelectedConstituency}
               onSelectProject={handleSelectProject}
+              onOpenForensicGraph={handleOpenForensicGraph}
               streamlitUrl={serviceUrls.streamlitUrl}
             />
           )}
@@ -119,6 +148,7 @@ export default function App() {
             <FraudDetectionView
               projects={projects}
               onSelectProject={handleSelectProject}
+              onOpenForensicGraph={handleOpenForensicGraph}
               mlApiUrl={serviceUrls.mlApiUrl}
               streamlitUrl={serviceUrls.streamlitUrl}
             />
@@ -148,6 +178,19 @@ export default function App() {
         allProjects={projects}
         onClose={() => setDrawerProject(null)}
         onSelectProject={handleSelectProject}
+        onOpenForensicGraph={handleOpenForensicGraph}
+        streamlitUrl={serviceUrls.streamlitUrl}
+      />
+
+      <ForensicGraphModal
+        isOpen={Boolean(forensicProject)}
+        project={forensicProject}
+        allProjects={projects}
+        onClose={() => setForensicProject(null)}
+        onSelectProject={(p) => {
+          setActiveProject(p);
+          setForensicProject(p);
+        }}
         streamlitUrl={serviceUrls.streamlitUrl}
       />
     </div>

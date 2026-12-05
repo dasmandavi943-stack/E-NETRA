@@ -11,7 +11,7 @@ from app.anomaly_models import FinancialAnomalyDetector
 import tempfile
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from app.image_verifier import get_exif_data
-from app.risk_scorer import calculate_composite_risk
+from app.risk_scorer import calculate_composite_risk, evaluate_vendor_group_risk
 
 MODEL_PATH = Path(os.getenv("ML_MODEL_PATH", "app/models/isolation_forest_v1.joblib"))
 ALLOWED_ORIGINS = [
@@ -67,6 +67,19 @@ class CompositeRiskResponse(BaseModel):
     risk_band: str
     recommended_action: str
     component_scores: dict
+
+
+class VendorBankRecord(BaseModel):
+    project_id: str = Field(..., min_length=1)
+    tender_id: str | None = None
+    vendor_id: str = Field(..., min_length=1)
+    bank_hash: str = Field(..., min_length=1)
+    declared_parent_id: str | None = None
+    parent_id: str | None = None
+
+
+class VendorGroupEvaluationRequest(BaseModel):
+    records: List[VendorBankRecord] = Field(..., min_length=1)
 
 
 def _bootstrap_fallback_detector() -> FinancialAnomalyDetector:
@@ -142,6 +155,25 @@ def calculate_risk_score(payload: CompositeRiskRequest):
         recommended_action=result["recommended_action"],
         component_scores=result["component_scores"],
     )
+
+
+@app.post("/evaluate/vendor-group")
+def evaluate_vendor_group(payload: VendorGroupEvaluationRequest):
+    """
+    Evaluate whether vendors sharing a bank hash represent a verified multi-business
+    owner group (not fraud) vs. an undisclosed ring or same-tender bid-rigging.
+    """
+    normalized = [
+        {
+            "project_id": r.project_id,
+            "tender_id": r.tender_id or r.project_id,
+            "vendor_id": r.vendor_id,
+            "bank_hash": r.bank_hash,
+            "declared_parent_id": r.declared_parent_id or r.parent_id,
+        }
+        for r in payload.records
+    ]
+    return evaluate_vendor_group_risk(normalized)
 @app.post("/verify/visual")
 async def verify_visual_evidence(file: UploadFile = File(...)):
     suffix = os.path.splitext(file.filename or "upload.jpg")[1] or ".jpg"

@@ -1,26 +1,34 @@
-project_id,vendor_id,vendor_name,bank_account_id,vendor_address,mp_name,district,sanctioned_amount
-MPLAD_057,VEND_135,Kale Constructions,BANK_HASH_CARTEL_999,"94/944, Raja, Bhavnagar 025641",Shri Alok Sharma,INDORE,1500000
-MPLAD_113,VEND_150,Thaman Builders,BANK_HASH_1050,"51/18, Pradhan Ganj, Amroha 310720",Shri Anil Firojiya,GWALIOR,1500000
-MPLAD_112,VEND_102,Jhaveri Constructions,BANK_HASH_1002,"H.No. 351, Dhillon Street, Bhiwandi 352812",Shri Bharat Singh Kushwah,GWALIOR,1500000
-MPLAD_056,VEND_103,Magar Infra,BANK_HASH_CARTEL_999,"60/707, Chakraborty Ganj, Gurgaon-109276",Shri Bharat Singh Kushwah,BHOPAL,1500000
-MPLAD_062,VEND_155,Prabhu Engineering,BANK_HASH_CARTEL_999,"H.No. 46, Balakrishnan Zila, Bongaigaon-852847",Shri Shankar Lalwani,UJJAIN,1500000
-MPLAD_111,VEND_140,Walia Builders,BANK_HASH_1040,"H.No. 503, Sangha Street, Shimoga 733729",Shri Alok Sharma,JABALPUR,1500000
-MPLAD_114,VEND_141,Varughese Enterprises,BANK_HASH_1041,"59, Garg Street, Etawah 935340",Shri Bharat Singh Kushwah,GWALIOR,1500000
-MPLAD_101,VEND_142,Karnik Engineering,BANK_HASH_1042,"H.No. 346, Madan Path, Mysore-168941",Smt. Sandhya Ray,JABALPUR,1500000
-MPLAD_106,VEND_127,Chopra Engineering,BANK_HASH_1027,"29/46, Dhar Street, Hosur 632762",Shri Alok Sharma,GWALIOR,1500000
-MPLAD_115,VEND_151,Chowdhury Enterprises,BANK_HASH_1051,"H.No. 681, Narayanan Marg, Adoni-727024",Smt. Sandhya Ray,UJJAIN,1500000
-MPLAD_109,VEND_150,Thaman Builders,BANK_HASH_1050,"51/18, Pradhan Ganj, Amroha 310720",Shri Anil Firojiya,BHOPAL,1500000
-MPLAD_103,VEND_110,Arya Constructions,BANK_HASH_1010,"H.No. 582, Behl Chowk, Unnao 177676",Shri Bharat Singh Kushwah,UJJAIN,1500000
-MPLAD_102,VEND_132,Karnik Enterprises,BANK_HASH_1032,"657, Ghose Chowk, Morena 460926",Shri Shankar Lalwani,UJJAIN,1500000
-MPLAD_104,VEND_150,Thaman Builders,BANK_HASH_1050,"51/18, Pradhan Ganj, Amroha 310720",Shri Bharat Singh Kushwah,GWALIOR,1500000
-MPLAD_108,VEND_105,Bhatia Builders,BANK_HASH_1005,"277, Nigam Path, Latur 612590",Shri Anil Firojiya,UJJAIN,1500000
-MPLAD_314,VEND_154,Madan Engineering,BANK_HASH_1054,"H.No. 83, Saha Circle, Karimnagar 540816",Smt. Sandhya Ray,GWALIOR,1500000
-MPLAD_476,VEND_133,De Enterprises,BANK_HASH_1033,"89, Dyal Street, Hyderabad 294186",Shri Shankar Lalwani,INDORE,1500000
-MPLAD_471,VEND_104,Dalal Infra,BANK_HASH_1004,"H.No. 51, Seth Zila, Muzaffarpur-375979",Shri Anil Firojiya,BHOPAL,1500000
-MPLAD_180,VEND_140,Walia Builders,BANK_HASH_1040,"H.No. 503, Sangha Street, Shimoga 733729",Shri Alok Sharma,GWALIOR,1500000
-MPLAD_352,VEND_109,Venkataraman Infra,BANK_HASH_1009,"742, Shere Road, Bulandshahr 937433",Shri Shankar Lalwani,JABALPUR,1500000
-MPLAD_160,VEND_115,Narasimhan Builders,BANK_HASH_1015,"87, Arya Ganj, Morbi 591950",Shri Alok Sharma,UJJAIN,1500000
-MPLAD_293,VEND_112,Bhatnagar Constructions,BANK_HASH_1012,"H.No. 776, Bhatnagar Nagar, Haldia 999056",Smt. Sandhya Ray,BHOPAL,1500000
-MPLAD_092,VEND_151,Chowdhury Enterprises,BANK_HASH_1051,"H.No. 681, Narayanan Marg, Adoni-727024",Shri Bharat Singh Kushwah,BHOPAL,1500000
-MPLAD_278,VEND_153,Mall Engineering,BANK_HASH_1053,"H.No. 345, Bhat Zila, Tiruchirappalli-554858",Smt. Sandhya Ray,BHOPAL,1500000
-MPLAD_254,VEND_141,Varughese Enterprises,BANK_HASH_1041,"59, Garg Street, Etawah 935340",Shri Bharat Singh Kushwah,UJJAIN,1500000
+project_id,vendor_id,vendor_name,bank_account_id,vendor_address,mp_name,district,sanctioned_amount,declared_parent_id
+MPLAD_057,VEND_135,Kale Constructions,BANK_HASH_CARTEL_999,"94/944, Raja, Bhavnagar 025641",Shri Alok Sharma,INDORE,1500000,
+MPLAD_113,VEND_150,Thaman Builders,BANK_HASH_1050,"51/18, Pradhan Ganj, Amroha 310720",Shri Anil Firojiya,GWALIOR,1500000,IND_VEND_150
+MPLAD_112,VEND_102,Jhaveri Constructions,BANK_HASH_1002,"H.No. 351, Dhillon Street, Bhiwandi 352812",Shri Bharat Singh Kushwah,GWALIOR,1500000,IND_VEND_102
+MPLAD_056,VEND_103,Magar Infra,BANK_HASH_CARTEL_999,"60/707, Chakraborty Ganj, Gurgaon-109276",Shri Bharat Singh Kushwah,BHOPAL,1500000,
+MPLAD_062,VEND_155,Prabhu Engineering,BANK_HASH_CARTEL_999,"H.No. 46, Balakrishnan Zila, Bongaigaon-852847",Shri Shankar Lalwani,UJJAIN,1500000,
+MPLAD_111,VEND_140,Walia Builders,BANK_HASH_1040,"H.No. 503, Sangha Street, Shimoga 733729",Shri Alok Sharma,JABALPUR,1500000,IND_VEND_140
+MPLAD_114,VEND_141,Varughese Enterprises,BANK_HASH_1041,"59, Garg Street, Etawah 935340",Shri Bharat Singh Kushwah,GWALIOR,1500000,IND_VEND_141
+MPLAD_101,VEND_142,Karnik Engineering,BANK_HASH_1042,"H.No. 346, Madan Path, Mysore-168941",Smt. Sandhya Ray,JABALPUR,1500000,IND_VEND_142
+MPLAD_106,VEND_127,Chopra Engineering,BANK_HASH_1027,"29/46, Dhar Street, Hosur 632762",Shri Alok Sharma,GWALIOR,1500000,IND_VEND_127
+MPLAD_115,VEND_151,Chowdhury Enterprises,BANK_HASH_1051,"H.No. 681, Narayanan Marg, Adoni-727024",Smt. Sandhya Ray,UJJAIN,1500000,IND_VEND_151
+MPLAD_109,VEND_150,Thaman Builders,BANK_HASH_1050,"51/18, Pradhan Ganj, Amroha 310720",Shri Anil Firojiya,BHOPAL,1500000,IND_VEND_150
+MPLAD_103,VEND_110,Arya Constructions,BANK_HASH_1010,"H.No. 582, Behl Chowk, Unnao 177676",Shri Bharat Singh Kushwah,UJJAIN,1500000,IND_VEND_110
+MPLAD_102,VEND_132,Karnik Enterprises,BANK_HASH_1032,"657, Ghose Chowk, Morena 460926",Shri Shankar Lalwani,UJJAIN,1500000,IND_VEND_132
+MPLAD_104,VEND_150,Thaman Builders,BANK_HASH_1050,"51/18, Pradhan Ganj, Amroha 310720",Shri Bharat Singh Kushwah,GWALIOR,1500000,IND_VEND_150
+MPLAD_108,VEND_105,Bhatia Builders,BANK_HASH_1005,"277, Nigam Path, Latur 612590",Shri Anil Firojiya,UJJAIN,1500000,IND_VEND_105
+MPLAD_314,VEND_154,Madan Engineering,BANK_HASH_1054,"H.No. 83, Saha Circle, Karimnagar 540816",Smt. Sandhya Ray,GWALIOR,1500000,IND_VEND_154
+MPLAD_476,VEND_133,De Enterprises,BANK_HASH_1033,"89, Dyal Street, Hyderabad 294186",Shri Shankar Lalwani,INDORE,1500000,IND_VEND_133
+MPLAD_471,VEND_104,Dalal Infra,BANK_HASH_1004,"H.No. 51, Seth Zila, Muzaffarpur-375979",Shri Anil Firojiya,BHOPAL,1500000,IND_VEND_104
+MPLAD_180,VEND_140,Walia Builders,BANK_HASH_1040,"H.No. 503, Sangha Street, Shimoga 733729",Shri Alok Sharma,GWALIOR,1500000,IND_VEND_140
+MPLAD_352,VEND_109,Venkataraman Infra,BANK_HASH_1009,"742, Shere Road, Bulandshahr 937433",Shri Shankar Lalwani,JABALPUR,1500000,IND_VEND_109
+MPLAD_160,VEND_115,Narasimhan Builders,BANK_HASH_1015,"87, Arya Ganj, Morbi 591950",Shri Alok Sharma,UJJAIN,1500000,IND_VEND_115
+MPLAD_293,VEND_112,Bhatnagar Constructions,BANK_HASH_1012,"H.No. 776, Bhatnagar Nagar, Haldia 999056",Smt. Sandhya Ray,BHOPAL,1500000,IND_VEND_112
+MPLAD_092,VEND_151,Chowdhury Enterprises,BANK_HASH_1051,"H.No. 681, Narayanan Marg, Adoni-727024",Shri Bharat Singh Kushwah,BHOPAL,1500000,IND_VEND_151
+MPLAD_278,VEND_153,Mall Engineering,BANK_HASH_1053,"H.No. 345, Bhat Zila, Tiruchirappalli-554858",Smt. Sandhya Ray,BHOPAL,1500000,IND_VEND_153
+MPLAD_254,VEND_141,Varughese Enterprises,BANK_HASH_1041,"59, Garg Street, Etawah 935340",Shri Bharat Singh Kushwah,UJJAIN,1500000,IND_VEND_141
+MPLAD_201,VEND_BIZ_201,Verma Roadways (Mgr: R. Sharma),BANK_HASH_OWNER_VERMA_01,"Tower B, Business Hub, MP Nagar, Bhopal",Shri Alok Sharma,BHOPAL,860000,OWNER_VERMA_01
+MPLAD_202,VEND_BIZ_202,Verma Waterworks (Mgr: A. Patel),BANK_HASH_OWNER_VERMA_01,"Tower B, Business Hub, MP Nagar, Bhopal",Shri Alok Sharma,INDORE,860000,OWNER_VERMA_01
+MPLAD_203,VEND_BIZ_203,Verma School Infra (Mgr: S. Khan),BANK_HASH_OWNER_VERMA_01,"Tower B, Business Hub, MP Nagar, Bhopal",Shri Alok Sharma,JABALPUR,860000,OWNER_VERMA_01
+MPLAD_204,VEND_BIZ_204,Verma Solar Grid (Mgr: N. Verma),BANK_HASH_OWNER_VERMA_01,"Tower B, Business Hub, MP Nagar, Bhopal",Shri Alok Sharma,UJJAIN,860000,OWNER_VERMA_01
+MPLAD_211,VEND_BIZ_211,Patel Roads & Culverts (Mgr: K. Patel),BANK_HASH_OWNER_PATEL_02,"45 Arera Colony, Business Square, Bhopal",Shri Alok Sharma,BHOPAL,735000,OWNER_PATEL_02
+MPLAD_212,VEND_BIZ_212,Patel Borewells (Mgr: M. Joshi),BANK_HASH_OWNER_PATEL_02,"45 Arera Colony, Business Square, Bhopal",Shri Alok Sharma,INDORE,735000,OWNER_PATEL_02
+MPLAD_213,VEND_BIZ_213,Patel School Works (Mgr: R. Tiwari),BANK_HASH_OWNER_PATEL_02,"45 Arera Colony, Business Square, Bhopal",Shri Alok Sharma,JABALPUR,735000,OWNER_PATEL_02
+MPLAD_214,VEND_BIZ_214,Patel Solar Lights (Mgr: D. Sahu),BANK_HASH_OWNER_PATEL_02,"45 Arera Colony, Business Square, Bhopal",Shri Alok Sharma,UJJAIN,735000,OWNER_PATEL_02

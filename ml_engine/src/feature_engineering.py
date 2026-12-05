@@ -39,8 +39,40 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     data["duration_days"] = (completion_dt - sanction_dt).dt.days.clip(lower=1).fillna(30)
     data["payout_per_day"] = data["amount_released"] / data["duration_days"]
 
-    # 4. Vendor & Threshold Signals
-    data["vendors_per_bank"] = data.groupby("bank_account_id")["vendor_id"].transform("nunique")
+    # 4. Vendor & Threshold Signals (Ownership-aware bank sharing)
+    data["raw_vendors_per_bank"] = data.groupby("bank_account_id")["vendor_id"].transform("nunique")
+
+    tender_col = "tender_id" if "tender_id" in data.columns else "project_id"
+    p_col = "declared_parent_id" if "declared_parent_id" in data.columns else ("parent_id" if "parent_id" in data.columns else None)
+    if p_col:
+        parent_series = data[p_col].fillna("").astype(str).str.strip()
+        parent_series = parent_series.where(~parent_series.isin(["", "None", "none", "nan", "NaN"]), "")
+    else:
+        parent_series = pd.Series("", index=data.index)
+    data["declared_parent_id"] = parent_series
+
+    verified_group_flag = pd.Series(0, index=data.index, dtype=int)
+    same_tender_conflict_flag = pd.Series(0, index=data.index, dtype=int)
+    effective_vendors_per_bank = data["raw_vendors_per_bank"].copy()
+
+    for bank_id, idx in data.groupby("bank_account_id").groups.items():
+        grp = data.loc[idx]
+        if grp["vendor_id"].nunique() <= 1:
+            continue
+        same_tender = any(t_grp["vendor_id"].nunique() > 1 for _, t_grp in grp.groupby(tender_col))
+        parents = grp["declared_parent_id"].unique()
+        all_same_declared_parent = len(parents) == 1 and parents[0] != ""
+
+        if same_tender:
+            same_tender_conflict_flag.loc[idx] = 1
+        elif all_same_declared_parent:
+            # 1 verified businessman / parent entity with multiple managers on separate projects
+            verified_group_flag.loc[idx] = 1
+            effective_vendors_per_bank.loc[idx] = 1
+
+    data["is_verified_parent_group"] = verified_group_flag
+    data["same_tender_bank_conflict"] = same_tender_conflict_flag
+    data["vendors_per_bank"] = effective_vendors_per_bank
     data["near_threshold_flag"] = (
         (data["sanctioned_amount"] >= 480000) & (data["sanctioned_amount"] < 500000)
     ).astype(int)

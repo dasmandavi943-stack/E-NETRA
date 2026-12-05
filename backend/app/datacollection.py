@@ -8,8 +8,8 @@ FIELDNAMES = [
     "estimated_cost", "sanctioned_amount", "amount_released",
     "sanction_date", "completion_date", "status",
     "vendor_id", "vendor_name", "vendor_address", "vendor_phone",
-    "bank_account_id", "site_lat", "site_lon",
-    "photo_lat", "photo_lon", "photo_path"
+    "bank_account_id", "declared_parent_id", "site_lat", "site_lon",
+    "photo_lat", "photo_lon", "pre_photo_path", "photo_path"
 ]
 
 def load_projects():
@@ -53,10 +53,12 @@ if __name__ == "__main__":
         "vendor_address": "45 Arera Colony Bhopal",
         "vendor_phone": "9826000102",
         "bank_account_id": "BANK_HASH_02",
+        "declared_parent_id": "IND_VEND_102",
         "site_lat": "23.2167",
         "site_lon": "77.4333",
         "photo_lat": "23.2169",
         "photo_lon": "77.4335",
+        "pre_photo_path": "images/pre_work_002.jpg",
         "photo_path": "images/work_002.jpg",
     }
     add_project(new_row)

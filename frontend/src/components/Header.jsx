@@ -1,4 +1,4 @@
-import { Menu, ExternalLink, Activity, CheckCircle2, WifiOff } from "lucide-react";
+import { Menu, Network, Activity, CheckCircle2, WifiOff, Moon, Sun } from "lucide-react";
 
 const TAB_META = {
   dashboard: {
@@ -35,8 +35,10 @@ export default function Header({
   activeTab,
   onOpenMenu,
   mlHealth,
-  streamlitUrl,
+  onOpenForensicGraph,
   projectCount,
+  darkMode = false,
+  onToggleDarkMode,
 }) {
   const meta = TAB_META[activeTab] || TAB_META.dashboard;
 
@@ -92,16 +94,35 @@ export default function Header({
           )}
         </div>
 
-        <a
-          href={streamlitUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0f2942] hover:bg-[#163a5c] text-white text-xs font-semibold shadow-sm transition"
+        <button
+          type="button"
+          onClick={onToggleDarkMode}
+          aria-pressed={darkMode}
+          title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+        >
+          {darkMode ? (
+            <>
+              <Sun className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Light</span>
+            </>
+          ) : (
+            <>
+              <Moon className="w-3.5 h-3.5 text-[#0f2942]" />
+              <span className="hidden sm:inline">Dark</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenForensicGraph}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0f2942] hover:bg-[#163a5c] text-white text-xs font-semibold shadow-sm transition cursor-pointer"
         >
           <span className="hidden sm:inline">Forensic Graph Engine</span>
           <span className="sm:hidden">Graph</span>
-          <ExternalLink className="w-3.5 h-3.5 text-teal-300" />
-        </a>
+          <Network className="w-3.5 h-3.5 text-teal-300" />
+        </button>
       </div>
     </header>
   );

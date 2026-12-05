@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Upload,
   Columns2,
@@ -8,9 +8,17 @@ import {
   AlertTriangle,
   Camera,
   ShieldCheck,
+  Globe,
+  X,
 } from "lucide-react";
 import { verifyVisualEvidence } from "../services/api";
-import { haversineKm, parseExifGps } from "../utils/projectHelpers";
+import SatelliteComparisonPanel from "../components/SatelliteComparisonPanel";
+import {
+  findNearestProjectOverlap,
+  getSatelliteUrls,
+  haversineKm,
+  parseExifGps,
+} from "../utils/projectHelpers";
 
 export default function ImageVerificationView({ projects, mlApiUrl }) {
   const [selectedProjectId, setSelectedProjectId] = useState(
@@ -32,29 +40,43 @@ export default function ImageVerificationView({ projects, mlApiUrl }) {
     [projects, selectedProjectId]
   );
 
-  useEffect(() => {
-    return () => {
-      if (baselineImage?.url) URL.revokeObjectURL(baselineImage.url);
-    };
-  }, [baselineImage]);
+  const nearestOverlap = useMemo(
+    () => findNearestProjectOverlap(selectedProject, projects),
+    [selectedProject, projects]
+  );
 
-  useEffect(() => {
-    return () => {
-      if (inspectionImage?.url) URL.revokeObjectURL(inspectionImage.url);
-    };
-  }, [inspectionImage]);
+  const satUrls = useMemo(
+    () => (selectedProject ? getSatelliteUrls(selectedProject.lat, selectedProject.lon) : null),
+    [selectedProject]
+  );
+
+  const handleClearImage = (slot) => {
+    setApiError("");
+    if (slot === "baseline") {
+      setBaselineImage(null);
+      setBaselineExif(null);
+    } else {
+      setInspectionImage(null);
+      setInspectionExif(null);
+    }
+  };
 
   const handleFileUpload = (slot, file) => {
     if (!file) return;
-    const next = { file, url: URL.createObjectURL(file), name: file.name, size: file.size };
     setApiError("");
-    if (slot === "baseline") {
-      setBaselineImage(next);
-      setBaselineExif(null);
-    } else {
-      setInspectionImage(next);
-      setInspectionExif(null);
-    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") return;
+      const next = { file, url: reader.result, name: file.name, size: file.size };
+      if (slot === "baseline") {
+        setBaselineImage(next);
+        setBaselineExif(null);
+      } else {
+        setInspectionImage(next);
+        setInspectionExif(null);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const runExifAudit = async (slot) => {
@@ -177,14 +199,30 @@ export default function ImageVerificationView({ projects, mlApiUrl }) {
           </div>
 
           {selectedProject && (
-            <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
-              <div className="flex items-center gap-1.5 font-semibold text-[#0f2942]">
-                <MapPin className="w-3.5 h-3.5 text-teal-600" />
-                Site: {selectedProject.lat}, {selectedProject.lon}
+            <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 space-y-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="flex items-center gap-1.5 font-semibold text-[#0f2942]">
+                  <MapPin className="w-3.5 h-3.5 text-teal-600" />
+                  Site: {selectedProject.lat}, {selectedProject.lon}
+                </span>
+                {satUrls && (
+                  <a
+                    href={satUrls.googleEarth}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"
+                  >
+                    <Globe className="w-3.5 h-3.5" /> Historical Satellite
+                  </a>
+                )}
               </div>
-              <div className="text-slate-500 mt-0.5">
-                Baseline GPS Mismatch: <strong>{selectedProject.gpsMismatchKm} km</strong> • Spatial Score:{" "}
-                <strong>{selectedProject.spatial_exif_score}/100</strong>
+              <div className="text-slate-500">
+                Baseline GPS Mismatch: <strong>{selectedProject.gpsMismatchKm} km</strong> • Nearest Other Asset:{" "}
+                <strong>
+                  {nearestOverlap
+                    ? `${nearestOverlap.project.id} (${nearestOverlap.distanceKm} km)`
+                    : "None"}
+                </strong>
               </div>
             </div>
           )}
@@ -223,6 +261,9 @@ export default function ImageVerificationView({ projects, mlApiUrl }) {
         </div>
       )}
 
+      {/* Pre-Work vs. Post-Work Satellite Comparison */}
+      <SatelliteComparisonPanel project={selectedProject} />
+
       {/* Uploaders */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {[
@@ -254,15 +295,25 @@ export default function ImageVerificationView({ projects, mlApiUrl }) {
                 <p className="text-xs text-slate-500 mt-0.5">{box.sub}</p>
               </div>
               {box.image && (
-                <button
-                  type="button"
-                  disabled={verifyingSlot === box.slot}
-                  onClick={() => runExifAudit(box.slot)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-semibold transition shrink-0"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  {verifyingSlot === box.slot ? "Verifying..." : "Verify EXIF GPS"}
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={verifyingSlot === box.slot}
+                    onClick={() => runExifAudit(box.slot)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-semibold transition"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {verifyingSlot === box.slot ? "Verifying..." : "Verify EXIF GPS"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleClearImage(box.slot)}
+                    title="Remove uploaded image"
+                    className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-red-600 hover:bg-red-50 transition"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               )}
             </div>
 
@@ -271,7 +322,11 @@ export default function ImageVerificationView({ projects, mlApiUrl }) {
                 type="file"
                 accept="image/jpeg,image/jpg,image/png,image/webp"
                 className="hidden"
-                onChange={(e) => handleFileUpload(box.slot, e.target.files?.[0])}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  handleFileUpload(box.slot, file);
+                }}
               />
               {box.image ? (
                 <div className="space-y-2">
@@ -280,18 +335,23 @@ export default function ImageVerificationView({ projects, mlApiUrl }) {
                     alt={box.title}
                     className="w-full h-52 object-cover rounded-lg border border-slate-200"
                   />
-                  <p className="text-xs text-slate-600 font-medium">
-                    {box.image.name} ({Math.round(box.image.size / 1024)} KB) — Click to replace
-                  </p>
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-600 font-medium px-1">
+                    <span className="truncate">
+                      {box.image.name} ({Math.round(box.image.size / 1024)} KB)
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-teal-700 font-semibold shrink-0">
+                      <Upload className="w-3 h-3" /> Upload Image
+                    </span>
+                  </div>
                 </div>
               ) : (
                 <div className="py-8 space-y-2">
                   <Upload className="w-7 h-7 text-teal-600 mx-auto" />
                   <p className="text-xs font-semibold text-[#0f2942]">
-                    Upload JPEG / PNG Site Photo
+                    Upload Image (JPEG / PNG Site Photo)
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Supports sample images in project root (e.g., no_fraud_MPLAD_314.jpg, ai_fake_site.jpg)
+                    Click to upload from your device (e.g., no_fraud_MPLAD_314.jpg, ai_fake_site.jpg)
                   </p>
                 </div>
               )}
